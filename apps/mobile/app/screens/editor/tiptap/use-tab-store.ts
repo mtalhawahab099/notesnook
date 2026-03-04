@@ -176,6 +176,7 @@ export type TabStore = {
     options: Omit<Partial<TabItem>, "id">
   ) => void;
   removeTab: (index: string) => void;
+  clearAllTabs: () => void;
   moveTab: (index: number, toIndex: number) => void;
   newTab: (options?: Omit<Partial<TabItem>, "id">) => string;
   focusTab: (id: string) => void;
@@ -419,6 +420,33 @@ export const useTabStore = create<TabStore, any>(
           }
           syncTabs();
         }
+      },
+      clearAllTabs: () => {
+        const unpinnedTabs = get().tabs.filter((t) => !t.pinned);
+
+        // Clean up session storage for every unpinned tab
+        unpinnedTabs.forEach((tab) => {
+          const sessions = tabSessionHistory.getTabHistory(tab.id);
+          sessions.back.forEach((sid) => TabSessionStorage.remove(sid));
+          sessions.forward.forEach((sid) => TabSessionStorage.remove(sid));
+          tabSessionHistory.clearStackForTab(tab.id);
+          history.remove(tab.id);
+        });
+
+        const pinnedTabs = get().tabs.filter((t) => t.pinned);
+
+        if (pinnedTabs.length > 0) {
+          set({ tabs: pinnedTabs });
+          get().focusTab(pinnedTabs[0].id);
+        } else {
+          // No pinned tabs — reset to one fresh blank tab
+          const id = getId();
+          set({ tabs: [{ id }] });
+          get().newTabSession(id);
+          get().focusTab(id);
+        }
+
+        syncTabs();
       },
       newTab: (options) => {
         const id = getId();
