@@ -32,9 +32,11 @@ import { useNavigationFocus } from "../../hooks/use-navigation-focus";
 import { ToastManager, eSubscribeEvent } from "../../services/event-manager";
 import { NavigationProps } from "../../services/navigation";
 import useNavigationStore from "../../stores/use-navigation-store";
+import { useSearchStore } from "../../stores/use-search-store";
 import { eGroupOptionsUpdated, eOnRefreshSearch } from "../../utils/events";
 import { RecentSearches } from "./recent-searches";
-import { SearchBar } from "./search-bar";
+import { SearchBar, SearchBarHandle } from "./search-bar";
+
 export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
   const [results, setResults] = useState<VirtualizedGrouping<Item>>();
   const [loading, setLoading] = useState(false);
@@ -42,6 +44,9 @@ export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
   const [activeQuery, setActiveQuery] = useState<string>("");
   const currentQuery = useRef<string>(undefined);
   const timer = useRef<NodeJS.Timeout>(undefined);
+  const searchBarRef = useRef<SearchBarHandle>(null);
+  const addRecentSearch = useSearchStore((state) => state.addRecentSearch);
+
   useNavigationFocus(navigation, {
     onFocus: (prev) => {
       useNavigationStore.getState().setFocusedRouteId(route.name);
@@ -63,6 +68,9 @@ export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
         setSearchStatus(undefined);
         return;
       }
+
+      addRecentSearch(query);
+
       try {
         setLoading(true);
         let results: VirtualizedGrouping<Item> | undefined;
@@ -74,7 +82,6 @@ export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
               route.params.items as FilteredSelector<Note>,
               groupOptions
             );
-
             break;
           case "notebook":
             results = await db.lookup.notebooks(query).sorted(groupOptions);
@@ -119,7 +126,7 @@ export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
         DatabaseLogger.error(e);
       }
     },
-    [route.params?.items, route.params.type]
+    [route.params?.items, route.params.type, addRecentSearch]
   );
 
   useEffect(() => {
@@ -143,12 +150,18 @@ export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
     };
   }, [onSearch, route.params?.type]);
 
+  const handleSelectRecentSearch = (query: string) => {
+    searchBarRef.current?.setQuery(query);
+    clearTimeout(timer.current);
+    onSearch(query);
+  };
 
   const showRecentSearches = !activeQuery;
 
   return (
     <>
       <SearchBar
+        ref={searchBarRef}
         onChangeText={(query) => {
           clearTimeout(timer.current);
           timer.current = setTimeout(() => {
@@ -158,7 +171,7 @@ export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
         loading={loading}
       />
       {showRecentSearches ? (
-        <RecentSearches />
+        <RecentSearches onSelectSearch={handleSelectRecentSearch} />
       ) : (
         <List
           data={results}

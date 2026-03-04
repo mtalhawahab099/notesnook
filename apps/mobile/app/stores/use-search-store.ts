@@ -44,6 +44,8 @@ export interface SearchStore {
   setSearchResults: (results: object[]) => void;
   setSearchStatus: (searching: boolean, status: string | null) => void;
   addRecentSearch: (query: string) => void;
+  removeRecentSearch: (query: string) => void;
+  clearRecentSearches: () => void;
 }
 
 export const useSearchStore = create<SearchStore>((set, get) => ({
@@ -62,5 +64,13 @@ export const useSearchStore = create<SearchStore>((set, get) => ({
     saveRecentSearches(updated);
     set({ recentSearches: updated });
   },
-
+  removeRecentSearch: (query: string) => {
+    const updated = get().recentSearches.filter((s) => s !== query);
+    saveRecentSearches(updated);
+    set({ recentSearches: updated });
+  },
+  clearRecentSearches: () => {
+    saveRecentSearches([]);
+    set({ recentSearches: [] });
+  }
 }));

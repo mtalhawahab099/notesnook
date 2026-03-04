@@ -28,9 +28,19 @@ import { useSearchStore } from "../../stores/use-search-store";
 import { AppFontSize } from "../../utils/size";
 import { DefaultAppStyles } from "../../utils/styles";
 
-export const RecentSearches = () => {
+interface RecentSearchesProps {
+  onSelectSearch: (query: string) => void;
+}
+
+export const RecentSearches = ({ onSelectSearch }: RecentSearchesProps) => {
   const { colors } = useThemeColors();
   const recentSearches = useSearchStore((state) => state.recentSearches);
+  const removeRecentSearch = useSearchStore(
+    (state) => state.removeRecentSearch
+  );
+  const clearRecentSearches = useSearchStore(
+    (state) => state.clearRecentSearches
+  );
 
   if (recentSearches.length === 0) return null;
 
@@ -62,6 +72,7 @@ export const RecentSearches = () => {
         </Paragraph>
         <Pressable
           type="transparent"
+          onPress={clearRecentSearches}
           style={{
             paddingHorizontal: DefaultAppStyles.GAP_SMALL,
             paddingVertical: 4,
@@ -87,6 +98,7 @@ export const RecentSearches = () => {
         renderItem={({ item }) => (
           <Pressable
             type="plain"
+            onPress={() => onSelectSearch(item)}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -127,6 +139,7 @@ export const RecentSearches = () => {
               size={AppFontSize.md}
               color={colors.secondary.paragraph}
               type="plain"
+              onPress={() => removeRecentSearch(item)}
               testID={`remove-recent-search-${item}`}
             />
           </Pressable>

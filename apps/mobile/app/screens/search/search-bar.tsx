@@ -19,7 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { strings } from "@notesnook/intl";
 import { useThemeColors } from "@notesnook/theme";
-import React, { forwardRef, useRef, useState } from "react";
+import React, { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { View } from "react-native";
 import { TextInput } from "react-native-gesture-handler";
 import { IconButton } from "../../components/ui/icon-button";
@@ -37,9 +37,10 @@ export const SearchBar = forwardRef<
   SearchBarHandle,
   {
     onChangeText: (value: string) => void;
+    onSubmitSearch?: (value: string) => void;
     loading?: boolean;
   }
->(({ onChangeText, loading }, ref) => {
+>(({ onChangeText, onSubmitSearch, loading }, ref) => {
   const [clearButton, setClearButton] = useState(false);
   const selectionMode = useSelectionStore((state) => state.selectionMode);
   const isFocused = useNavigationStore(
@@ -47,10 +48,22 @@ export const SearchBar = forwardRef<
   );
   const { colors } = useThemeColors();
   const inputRef = useRef<TextInput>(null);
+  const currentValue = useRef<string>("");
+
   const _onChangeText = (value: string) => {
+    currentValue.current = value;
     onChangeText(value);
     setClearButton(!!value);
   };
+
+  useImperativeHandle(ref, () => ({
+    setQuery: (query: string) => {
+      inputRef.current?.setNativeProps({ text: query });
+      currentValue.current = query;
+      onChangeText(query);
+      setClearButton(!!query);
+    }
+  }));
 
   return selectionMode && isFocused ? null : (
     <View
@@ -96,6 +109,11 @@ export const SearchBar = forwardRef<
           }}
           autoFocus
           onChangeText={_onChangeText}
+          onSubmitEditing={() => {
+            if (onSubmitSearch && currentValue.current) {
+              onSubmitSearch(currentValue.current);
+            }
+          }}
           placeholder={strings.typeAKeyword()}
           textContentType="none"
           returnKeyLabel={strings.search()}
@@ -114,6 +132,7 @@ export const SearchBar = forwardRef<
             bottom={10}
             onPress={() => {
               inputRef.current?.clear();
+              currentValue.current = "";
               onChangeText("");
               setClearButton(false);
             }}
