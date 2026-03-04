@@ -18,11 +18,25 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { create } from "zustand";
+import { MMKV } from "../common/database/mmkv";
+
+const RECENT_SEARCHES_KEY = "recentSearches";
+
+function loadRecentSearches(): string[] {
+  try {
+    const stored = MMKV.getString(RECENT_SEARCHES_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+}
+
 
 export interface SearchStore {
   searchResults: object[];
   searching: boolean;
   searchStatus: string | null;
+  recentSearches: string[];
   setSearchResults: (results: object[]) => void;
   setSearchStatus: (searching: boolean, status: string | null) => void;
 }
@@ -31,6 +45,7 @@ export const useSearchStore = create<SearchStore>((set) => ({
   searchResults: [],
   searching: false,
   searchStatus: null,
+  recentSearches: loadRecentSearches(),
   setSearchResults: (results) => set({ searchResults: results }),
   setSearchStatus: (searching, status) =>
     set({ searching, searchStatus: status })
