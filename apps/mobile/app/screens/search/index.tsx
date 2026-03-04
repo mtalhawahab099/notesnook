@@ -33,11 +33,13 @@ import { ToastManager, eSubscribeEvent } from "../../services/event-manager";
 import { NavigationProps } from "../../services/navigation";
 import useNavigationStore from "../../stores/use-navigation-store";
 import { eGroupOptionsUpdated, eOnRefreshSearch } from "../../utils/events";
+import { RecentSearches } from "./recent-searches";
 import { SearchBar } from "./search-bar";
 export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
   const [results, setResults] = useState<VirtualizedGrouping<Item>>();
   const [loading, setLoading] = useState(false);
   const [searchStatus, setSearchStatus] = useState<string>();
+  const [activeQuery, setActiveQuery] = useState<string>("");
   const currentQuery = useRef<string>(undefined);
   const timer = useRef<NodeJS.Timeout>(undefined);
   useNavigationFocus(navigation, {
@@ -53,6 +55,8 @@ export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
   const onSearch = React.useCallback(
     async (query?: string) => {
       currentQuery.current = query;
+      setActiveQuery(query || "");
+
       if (!query) {
         setResults(undefined);
         setLoading(false);
@@ -139,6 +143,9 @@ export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
     };
   }, [onSearch, route.params?.type]);
 
+
+  const showRecentSearches = !activeQuery;
+
   return (
     <>
       <SearchBar
@@ -150,17 +157,22 @@ export const Search = ({ route, navigation }: NavigationProps<"Search">) => {
         }}
         loading={loading}
       />
-      <List
-        data={results}
-        dataType={route.params?.type}
-        renderedInRoute={route.name}
-        loading={loading}
-        placeholder={{
-          title: route.name,
-          paragraph: searchStatus || strings.searchInRoute(route.params?.title),
-          loading: strings.searchingFor(currentQuery.current as string)
-        }}
-      />
+      {showRecentSearches ? (
+        <RecentSearches />
+      ) : (
+        <List
+          data={results}
+          dataType={route.params?.type}
+          renderedInRoute={route.name}
+          loading={loading}
+          placeholder={{
+            title: route.name,
+            paragraph:
+              searchStatus || strings.searchInRoute(route.params?.title),
+            loading: strings.searchingFor(currentQuery.current as string)
+          }}
+        />
+      )}
       <SelectionHeader
         id={route.name}
         items={results}

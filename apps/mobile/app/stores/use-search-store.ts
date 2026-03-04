@@ -21,6 +21,7 @@ import { create } from "zustand";
 import { MMKV } from "../common/database/mmkv";
 
 const RECENT_SEARCHES_KEY = "recentSearches";
+const MAX_RECENT_SEARCHES = 10;
 
 function loadRecentSearches(): string[] {
   try {
@@ -31,6 +32,9 @@ function loadRecentSearches(): string[] {
   }
 }
 
+function saveRecentSearches(searches: string[]) {
+  MMKV.setString(RECENT_SEARCHES_KEY, JSON.stringify(searches));
+}
 
 export interface SearchStore {
   searchResults: object[];
@@ -39,14 +43,24 @@ export interface SearchStore {
   recentSearches: string[];
   setSearchResults: (results: object[]) => void;
   setSearchStatus: (searching: boolean, status: string | null) => void;
+  addRecentSearch: (query: string) => void;
 }
 
-export const useSearchStore = create<SearchStore>((set) => ({
+export const useSearchStore = create<SearchStore>((set, get) => ({
   searchResults: [],
   searching: false,
   searchStatus: null,
   recentSearches: loadRecentSearches(),
   setSearchResults: (results) => set({ searchResults: results }),
   setSearchStatus: (searching, status) =>
-    set({ searching, searchStatus: status })
+    set({ searching, searchStatus: status }),
+  addRecentSearch: (query: string) => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    const current = get().recentSearches.filter((s) => s !== trimmed);
+    const updated = [trimmed, ...current].slice(0, MAX_RECENT_SEARCHES);
+    saveRecentSearches(updated);
+    set({ recentSearches: updated });
+  },
+
 }));

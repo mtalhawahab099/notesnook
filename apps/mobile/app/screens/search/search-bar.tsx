@@ -19,7 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { strings } from "@notesnook/intl";
 import { useThemeColors } from "@notesnook/theme";
-import React, { useRef, useState } from "react";
+import React, { forwardRef, useRef, useState } from "react";
 import { View } from "react-native";
 import { TextInput } from "react-native-gesture-handler";
 import { IconButton } from "../../components/ui/icon-button";
@@ -28,13 +28,18 @@ import useNavigationStore from "../../stores/use-navigation-store";
 import { useSelectionStore } from "../../stores/use-selection-store";
 import { AppFontSize } from "../../utils/size";
 import { DefaultAppStyles } from "../../utils/styles";
-export const SearchBar = ({
-  onChangeText,
-  loading
-}: {
-  onChangeText: (value: string) => void;
-  loading?: boolean;
-}) => {
+
+export interface SearchBarHandle {
+  setQuery: (query: string) => void;
+}
+
+export const SearchBar = forwardRef<
+  SearchBarHandle,
+  {
+    onChangeText: (value: string) => void;
+    loading?: boolean;
+  }
+>(({ onChangeText, loading }, ref) => {
   const [clearButton, setClearButton] = useState(false);
   const selectionMode = useSelectionStore((state) => state.selectionMode);
   const isFocused = useNavigationStore(
@@ -119,4 +124,4 @@ export const SearchBar = ({
       </View>
     </View>
   );
-};
+});
